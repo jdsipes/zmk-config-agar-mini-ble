@@ -18,6 +18,7 @@
 #include <dt-bindings/zmk/pointing.h>
 #include <dt-bindings/zmk/bt.h>
 #include <dt-bindings/zmk/outputs.h>
+#include <dt-bindings/zmk/secret.h>
 
 / {
     behaviors {
@@ -144,6 +145,27 @@
         
         studio_unlock: studio_unlock { display-name = "zmk_reserved_studio_unlock"; };
         #endif
+
+        // Secret recorder: type a value once on-device (never in this repo),
+        // persisted to the settings/NVS flash partition so it survives
+        // future firmware reflashes. See layer4/layer5 for the record UI.
+        secret_key: secret_key {
+            compatible = "zmk,behavior-secret-key";
+            #binding-cells = <1>;
+            display-name = "Secret Key Capture";
+        };
+
+        secret_ctrl: secret_ctrl {
+            compatible = "zmk,behavior-secret-ctrl";
+            #binding-cells = <1>;
+            display-name = "Secret Record Control";
+        };
+
+        secret_play: secret_play {
+            compatible = "zmk,behavior-secret-play";
+            #binding-cells = <0>;
+            display-name = "Secret Playback";
+        };
         
         //mouse move
         mmu:mouse_move_up {
