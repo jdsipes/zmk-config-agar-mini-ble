@@ -37,6 +37,12 @@ static void secret_play_work_handler(struct k_work *work) {
     k_work_schedule(&secret_play_work, K_MSEC(SECRET_PLAY_TAP_DELAY_MS));
 }
 
+void secret_play_cancel(void) {
+    k_work_cancel_delayable(&secret_play_work);
+    playing = false;
+    play_index = 0;
+}
+
 static int on_secret_play_pressed(struct zmk_behavior_binding *binding,
                                    struct zmk_behavior_binding_event event) {
     if (playing || secret_buf.count == 0) {

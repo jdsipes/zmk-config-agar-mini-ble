@@ -25,3 +25,7 @@ extern struct secret_buffer secret_buf;
 /* Appends an event when a recording session is active; no-op otherwise.
  * Defined in behavior_secret_ctrl.c, which owns recording state. */
 void secret_capture_event(uint32_t param, bool pressed);
+
+/* Cancels any in-progress playback. Safe to call when not playing.
+ * Defined in behavior_secret_play.c. */
+void secret_play_cancel(void);

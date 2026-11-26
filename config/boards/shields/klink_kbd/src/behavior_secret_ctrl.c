@@ -17,13 +17,18 @@ LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
 
 struct secret_buffer secret_buf;
 static bool secret_recording;
+static bool secret_overflow;
 
 void secret_capture_event(uint32_t param, bool pressed) {
     if (!secret_recording) {
         return;
     }
     if (secret_buf.count >= SECRET_MAX_EVENTS) {
-        LOG_WRN("secret buffer full (%d events), dropping keystroke", SECRET_MAX_EVENTS);
+        if (!secret_overflow) {
+            LOG_WRN("secret: buffer full (max %d events, ~%d chars); commit will be rejected",
+                    SECRET_MAX_EVENTS, SECRET_MAX_EVENTS / 2);
+            secret_overflow = true;
+        }
         return;
     }
     secret_buf.events[secret_buf.count].param = param;
@@ -50,19 +55,35 @@ static int on_secret_ctrl_pressed(struct zmk_behavior_binding *binding,
                                    struct zmk_behavior_binding_event event) {
     switch (binding->param1) {
     case SECRET_CMD_START:
+        secret_play_cancel();
         secret_buf.count = 0;
         secret_recording = true;
+        secret_overflow = false;
         LOG_INF("secret recording started");
         break;
 
     case SECRET_CMD_COMMIT:
         secret_recording = false;
-        settings_save_one("secret/data", &secret_buf, sizeof(secret_buf));
-        LOG_INF("secret recorded (%d events)", secret_buf.count);
+        if (secret_overflow) {
+            secret_overflow = false;
+            secret_buf.count = 0;
+            LOG_ERR("secret: buffer overflowed; not saved — use a shorter secret (max ~%d chars)",
+                    SECRET_MAX_EVENTS / 2);
+            break;
+        }
+        {
+            int ret = settings_save_one("secret/data", &secret_buf, sizeof(secret_buf));
+            if (ret < 0) {
+                LOG_ERR("secret: NVS write failed (err %d); secret not saved", ret);
+            } else {
+                LOG_INF("secret recorded (%d events)", secret_buf.count);
+            }
+        }
         break;
 
     case SECRET_CMD_CANCEL:
         secret_recording = false;
+        secret_overflow = false;
         secret_buf.count = 0;
         LOG_INF("secret recording cancelled");
         break;
